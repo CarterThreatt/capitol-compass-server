@@ -39,6 +39,7 @@ let monuments = [
         "description": "Go after 9 p.m. — the crowds thin, the chamber is lit, and the walk back down the Mall is the best view in the city.",
         "hours": "24 Hours, 9:30 am - 10 pm",
         "metro": "Foggy Bottom - 20 min walk",
+        "tickets": "No Ticket",
         "time_needed": "20-30 mins",
         "callouts": [
             "New: the Lincoln Memorial Undercroft opened June 25, 2026. This 15,000 square foot exhibit space sits under the memorial among the concrete columns that hold it up, with interactive exhibits on how it was built and what it has meant. It is open 9 a.m. to 9 p.m. from March to October and 9 a.m. to 8 p.m. from November to February.",
@@ -66,6 +67,7 @@ let monuments = [
         "description": "Free timed tickets drop at 10 a.m. daily on recreation.gov and are gone in minutes.",
         "hours": "9am - 5pm",
         "metro": "Smithsonian",
+        "tickets": "Tickets Required",
         "time_needed": "30-45 mins"
     },
     {
@@ -86,6 +88,7 @@ let monuments = [
         "description": "The furthest walk of the four, and the only one worth renting a bike for in peak bloom.",
         "hours": "24 hours",
         "metro": "Smithsonian",
+        "tickets": "No Ticket",
         "time_needed": "30-45 mins"
     },
     {
@@ -104,6 +107,7 @@ let monuments = [
         "description": "Sits directly between Lincoln and the Monument, nobody plans for it but you will walk through it.",
         "hours": "9am - 5pm",
         "metro": "Smithsonian",
+        "tickets": "No Ticket",
         "time_needed": "30-45 mins"
     },
     {
@@ -189,7 +193,7 @@ let monuments = [
         "img_name": "fdr-memorial.jpg",
         "img_alt": "Franklin D. Roosevelt Memorial",
         "section": "district",
-        "category": "PRESIDENT",
+        "category": "PRESIDENTIAL",
         "filters": [
             "presidential",
             "open24"
@@ -253,7 +257,7 @@ app.post("/api/monuments", upload.single("image"), (req,res) => {
     }
 
     const monument = {
-        _id: monuments.length + 1,
+        _id: Math.max(...monuments.map((monument) => monument._id), 0) + 1,
         name: req.body.name.trim(),
         img_name: req.file.filename,
         img_alt: req.body.name.trim(),
@@ -267,6 +271,48 @@ app.post("/api/monuments", upload.single("image"), (req,res) => {
     };
 
     monuments.push(monument);
+    res.status(200).send(monument);
+});
+
+app.put("/api/monuments/:id", upload.single("image"), (req, res) => {
+    const monument = monuments.find((monument) => monument._id == req.params.id);
+
+    if (!monument) {
+        res.status(404).send("That stop was not found");
+        return;
+    }
+
+    const result = validateMonument(req.body);
+    if (result.error) {
+        res.status(400).send(result.error.details[0].message);
+        return;
+    }
+
+    monument.name = req.body.name.trim();
+    monument.category = req.body.category;
+    monument.description = req.body.description.trim();
+    monument.hours = req.body.hours.trim();
+    monument.tickets = req.body.tickets.trim();
+    monument.time_needed = req.body.time_needed.trim();
+
+    // the photo is only changed when a new one was sent
+    if (req.file) {
+        monument.img_name = req.file.filename;
+        monument.img_alt = monument.name;
+    }
+
+    res.status(200).send(monument);
+});
+
+app.delete("/api/monuments/:id", (req, res) => {
+    const monument = monuments.find((monument) => monument._id == req.params.id);
+
+    if (!monument) {
+        res.status(404).send("That stop was not found");
+        return;
+    }
+
+    monuments.splice(monuments.indexOf(monument), 1);
     res.status(200).send(monument);
 });
 
